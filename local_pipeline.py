@@ -1,4 +1,4 @@
-"""Offline engine: run the local models in parallel and combine their scores.
+"""Analysis pipeline: run the local models in parallel and combine their scores.
 
 Three jobs start at the same time:
   1. the text model (ViSoBERT for Vietnamese, RoBERTa for English) on the typed text,

@@ -38,16 +38,6 @@ docker compose up --build
 3. Nếu muốn, bấm **Browse files** để thêm ảnh chuyến đi (JPG, PNG, WEBP).
 4. Bấm **Analyze review** để xem kết quả.
 
-## (Không bắt buộc) Bật AI Claude cho chính xác hơn
-
-Mặc định web dùng các model chạy trên máy (miễn phí, không cần mạng). Muốn dùng Claude (hiểu tiếng Việt, mỉa mai, đọc chữ trong ảnh tốt hơn nhiều, nhưng tốn phí theo lượt):
-
-1. Tạo API key tại https://console.anthropic.com (mục **API Keys**).
-2. Trong thư mục có `compose.yaml`, tạo file tên `.env` với một dòng: `ANTHROPIC_API_KEY=` rồi dán key ngay sau dấu `=`.
-3. Chạy lại `docker compose up --build`, rồi chọn **Claude (online, most accurate)** trên web.
-
-Không gửi file `.env` cho ai, vì key đó tính tiền vào tài khoản của bạn.
-
 ## Tắt web
 
 1. Trong cửa sổ PowerShell, bấm `Ctrl + C`.

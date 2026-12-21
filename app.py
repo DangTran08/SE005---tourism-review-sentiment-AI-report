@@ -1,4 +1,4 @@
-"""Tourism review sentiment web app: Claude online, or local models offline."""
+"""Tourism review sentiment web app: OCR + RoBERTa/ViSoBERT + CLIP, all local."""
 import subprocess
 import sys
 from pathlib import Path
@@ -8,7 +8,6 @@ from PIL import Image, UnidentifiedImageError
 
 import download_model
 import ocr
-from claude_model import MODEL as CLAUDE_MODEL, ClaudeReviewModel, find_api_key
 from image_model import ImageSentimentModel
 from local_pipeline import analyze_local
 from model import VI_MODEL_DIR, BilingualSentimentModel
@@ -17,8 +16,6 @@ st.set_page_config(page_title="Tourism Review AI", page_icon="🏖️", layout="
 
 EMOJI = {"positive": "😊", "neutral": "😐", "negative": "😞", "none": "➖"}
 LANGUAGE = {"vi": "Vietnamese", "en": "English", "other": "Other"}
-ENGINE_CLAUDE = "Claude (online, most accurate)"
-ENGINE_LOCAL = "Local models (offline, free)"
 
 
 @st.cache_resource(show_spinner=False)
@@ -50,11 +47,6 @@ def load_image_model():
     return ImageSentimentModel()
 
 
-@st.cache_resource
-def load_claude_model():
-    return ClaudeReviewModel()
-
-
 def show_scores(scores):
     for label in ("positive", "neutral", "negative"):
         st.progress(scores[label], text=f"{label.title()}: {scores[label]:.1%}")
@@ -83,14 +75,7 @@ st.write("Find out whether a tourism review (hotel, attraction, tour, beach, tra
          "Add the review text, a photo, or both. Text inside the photo (a screenshot "
          "of a review, a ticket, a sign) is read too.")
 
-has_key = bool(find_api_key())
-engine = st.radio("AI engine", [ENGINE_CLAUDE, ENGINE_LOCAL], index=0 if has_key else 1,
-                  horizontal=True)
-if engine == ENGINE_CLAUDE and not has_key:
-    st.warning("Claude needs an Anthropic API key (ANTHROPIC_API_KEY), which is not set "
-               "on this server. Using the local models instead.")
-    engine = ENGINE_LOCAL
-if engine == ENGINE_LOCAL and not ocr.available():
+if not ocr.available():
     st.caption("OCR is off here: the tesseract program is not installed.")
 
 with st.form("sentiment_form"):
@@ -111,27 +96,6 @@ if submitted:
 
     if not text.strip() and image is None:
         st.warning("Please enter some text or upload a photo.")
-    elif engine == ENGINE_CLAUDE:
-        try:
-            with st.spinner("Claude is reading the review..."):
-                result = load_claude_model().analyze(text, image)
-            show_overall(result["overall"], result["scores"])
-            st.markdown(f"**Why:** {result['reason']}")
-            left, right = st.columns(2)
-            with left:
-                st.markdown(f"**Text:** {EMOJI[result['text_sentiment']]} "
-                            f"{result['text_sentiment'].title()}")
-                st.caption(f"Language: {LANGUAGE[result['language']]}")
-            with right:
-                st.markdown(f"**Photo:** {EMOJI[result['image_sentiment']]} "
-                            f"{result['image_sentiment'].title()}")
-                if image is not None:
-                    st.image(image, use_container_width=True)
-            if result["text_in_image"]:
-                st.markdown("**Text read from the photo:**")
-                st.text(result["text_in_image"])
-        except Exception as exc:
-            st.error(f"Claude could not analyze the review: {exc}")
     else:
         try:
             with st.spinner("Analyzing review (text, OCR and photo in parallel)..."):
@@ -169,8 +133,7 @@ with st.expander("Example inputs"):
     st.write("Tiêu cực: Phòng bẩn và ồn, chờ cả tiếng mới nhận được phòng.")
 
 st.divider()
-st.caption(f"Online engine: Anthropic {CLAUDE_MODEL} (sends the review to Anthropic's API). "
-           "Local engine: 5CD-AI ViSoBERT (Vietnamese text), CardiffNLP Twitter RoBERTa "
+st.caption("Models (all run on this server, no API key): 5CD-AI ViSoBERT (Vietnamese text), CardiffNLP Twitter RoBERTa "
            "(English text), OpenAI CLIP ViT-B/16 (photo, zero-shot), Tesseract (OCR). "
            "Predictions may be wrong, especially for sarcasm, mixed opinions, or photos "
            "that do not show the place clearly.")

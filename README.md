@@ -13,10 +13,9 @@ short_description: Tourism review sentiment from text and photo
 
 A local Vietnamese + English tourism-review sentiment classifier using Streamlit and ONNX Runtime. It reads Vietnamese review text with ViSoBERT (converted to ONNX by `convert_vi_model.py`), English text with quantized RoBERTa and the review photo with quantized CLIP (zero-shot), then combines them with confidence-weighted fusion (`WEIGHTS` in `image_model.py`). Edit `PROMPTS` in `image_model.py` to change what the photo model looks for. No API key or GPU is required. The source is complete; the Dockerfile, compose.yaml and .dockerignore are deliberately left for the Docker learning exercise.
 
-## Two engines
+## How it works
 
-- **Claude (online):** `claude_model.py` sends the review text and photo to Anthropic's API (model `claude-opus-5-5`) and gets structured JSON back. It also reads text inside the photo. Set `ANTHROPIC_API_KEY` (environment, `.env` next to `compose.yaml`, or Streamlit secrets) to enable it.
-- **Local (offline):** `local_pipeline.py` runs the text model (ViSoBERT / RoBERTa), Tesseract OCR followed by the text model, and CLIP ViT-B/16 in parallel threads, then combines them with confidence-weighted fusion (`combine()` in `image_model.py`). OCR needs the `tesseract` program with the `vie` pack (installed in Docker and via `packages.txt` on Streamlit Cloud).
+`local_pipeline.py` runs the text model (ViSoBERT for Vietnamese / RoBERTa for English), Tesseract OCR followed by the same text model, and CLIP ViT-B/16 in parallel threads, then combines them with confidence-weighted fusion (`combine()` in `image_model.py`). OCR needs the `tesseract` program with the `vie` pack (installed in Docker and via `packages.txt` on Streamlit Cloud). Everything runs locally: no API key is needed.
 
 ## Run locally without Docker (optional)
 

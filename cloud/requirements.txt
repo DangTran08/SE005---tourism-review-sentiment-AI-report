@@ -1,0 +1,17 @@
+# Streamlit Community Cloud only (Docker and local runs use ../requirements.txt).
+# Versions here have Linux wheels for Python 3.11 to 3.14, so any Python
+# version picked on Streamlit Cloud works. torch, transformers and onnx are only
+# used once, on first start, to convert the Vietnamese model to ONNX.
+streamlit==1.45.1
+numpy==2.3.5
+onnxruntime==1.24.1
+tokenizers==0.21.1
+pillow==11.3.0
+transformers==4.53.3
+onnx==1.23.2
+pytesseract==0.3.13
+anthropic==2.22.0
+torch @ https://download.pytorch.org/whl/cpu/torch-2.16.0%2Bcpu-cp311-cp311-manylinux_2_28_x86_64.whl ; python_version == "3.11" and sys_platform == "linux" and platform_machine == "x86_64"
+torch @ https://download.pytorch.org/whl/cpu/torch-2.16.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl ; python_version == "3.12" and sys_platform == "linux" and platform_machine == "x86_64"
+torch @ https://download.pytorch.org/whl/cpu/torch-2.16.0%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl ; python_version == "3.13" and sys_platform == "linux" and platform_machine == "x86_64"
+torch @ https://download.pytorch.org/whl/cpu/torch-2.16.0%2Bcpu-cp314-cp314-manylinux_2_28_x86_64.whl ; python_version == "3.14" and sys_platform == "linux" and platform_machine == "x86_64"

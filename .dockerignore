@@ -1,0 +1,11 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.git/
+.vscode/
+models/
+.env
+*.zip
+cloud/
+.gitignore

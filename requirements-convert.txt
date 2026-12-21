@@ -1,0 +1,6 @@
+# Only for convert_vi_model.py (Docker build stage). Not needed to run the app.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+transformers==4.57.6
+onnx==1.23.2
+onnxruntime==1.22.0

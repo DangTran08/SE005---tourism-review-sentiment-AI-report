@@ -1,0 +1,12 @@
+services:
+  sentiment-ai:
+    build: .
+    image: sentiment-ai:latest
+    container_name: sentiment-ai
+    ports:
+      - "127.0.0.1:8002:8000"
+    environment:
+      # Optional: put ANTHROPIC_API_KEY=... in a .env file next to this file
+      # to turn on the Claude engine. Without it the app uses the local models.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    restart: "no"

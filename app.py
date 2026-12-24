@@ -80,7 +80,10 @@ if not ocr.available():
 with st.form("sentiment_form"):
     text = st.text_area("Review text", height=150, max_chars=1000,
                         placeholder="Biển đẹp, khách sạn sạch sẽ! / The beach was amazing!")
-    photo = st.file_uploader("Review photo (optional)", type=["jpg", "jpeg", "png", "webp"])
+    photo = st.file_uploader("Review photo (optional)", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files = True)
+    for picture in photo:
+        image = Image.open(picture)
+        image.load()
     submitted = st.form_submit_button("Analyze review", type="primary", use_container_width=True)
 
 if submitted:

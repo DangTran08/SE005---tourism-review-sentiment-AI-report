@@ -90,7 +90,7 @@ if submitted:
     image = None
     if photo is not None:
         try:
-            image = Image.open(photo)
+            image = Image.open(picture)
             image.load()
         except (UnidentifiedImageError, OSError):
             st.error("That file is not a readable image.")

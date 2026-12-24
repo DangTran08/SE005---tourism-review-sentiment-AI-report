@@ -53,6 +53,5 @@ docker compose down
 
 - **English sentiment:** [cardiffnlp/twitter-roberta-base-sentiment-latest](https://huggingface.co/cardiffnlp/twitter-roberta-base-sentiment-latest) ([Xenova ONNX](https://huggingface.co/Xenova/twitter-roberta-base-sentiment-latest/tree/f3ec4d0925f90c3ca7ee7814f52d6ee7cf180445))
 - **Vietnamese sentiment:** [5CD-AI/Vietnamese-Sentiment-visobert](https://huggingface.co/5CD-AI/Vietnamese-Sentiment-visobert) (rev `d7738b85200272f10ba8b048d80236c8c582b581`, no license listed on model card)
-- **Image classification:** [openai/clip-vit-base-patch16](https://huggingface.co/openai/clip-vit-base-patch16) ([Xenova ONNX](https://huggingface.co/Xenova/clip-vit-base-patch16/tree/342fdf2f67aded64d138ff074745fb4a5d2bba5f))
 
 Model weights are not bundled in this repo—check upstream model terms before redistributing weights or prebuilt images. Predictions can misread sarcasm or mixed reviews, and confidence scores are not guaranteed accuracy.

@@ -87,35 +87,40 @@ with st.form("sentiment_form"):
     submitted = st.form_submit_button("Analyze review", type="primary", use_container_width=True)
 
 if submitted:
-    image = None
-    if photo is not None:
+    images = []
+    for picture in photo:
         try:
-            image = Image.open(picture)
-            image.load()
+            img = Image.open(picture)
+            img.load()
+            images.append((picture.name, img))
         except (UnidentifiedImageError, OSError):
-            st.error("That file is not a readable image.")
+            st.error(f"'{picture.name}' is not a readable image.")
             st.stop()
 
-    if not text.strip() and image is None:
+    if not text.strip() and not images:
         st.warning("Please enter some text or upload a photo.")
     else:
         try:
-            with st.spinner("Analyzing review (text and screenshot)..."):
-                result = analyze_local(text, image, load_text_model())
+            model = load_text_model()
+            with st.spinner("Analyzing review (text and screenshots)..."):
+                if text.strip():
+                    text_result = analyze_local(text, None, model)
+                    if text_result["text"]:
+                        part = text_result["text"]
+                        show_part("Typed text", part, f"Language: {LANGUAGE[part[2]]}")
 
-            parts = [(title, result[key]) for title, key in
-                     (("Typed text" , "text"), ("Screenshot text (OCR)", "ocr")) if result[key]]
-            if parts:
-                for column, (title, part) in zip(st.columns(len(parts)), parts):
-                    with column:
-                        show_part(title, part, f"Language: {LANGUAGE[part[2]]}")
-            if image is not None and not result["ocr"]:
-                st.warning("No readable text found in the screenshot, or OCR is off.")
-            if image is not None:
-                st.image(image, use_container_width=True)
-            if result["ocr_text"]:
-                st.markdown("**Text read from the photo (OCR):**")
-                st.text(result["ocr_text"])
+                for filename, img in images:
+                    st.divider()
+                    result = analyze_local("", img, model)
+                    if result["ocr"]:
+                        part = result["ocr"]
+                        show_part(f"Screenshot text ({filename})", part, f"Language: {LANGUAGE[part[2]]}")
+                    else:
+                        st.warning(f"No readable text found in '{filename}', or OCR is off.")
+                    st.image(img, caption=filename, use_container_width=True)
+                    if result["ocr_text"]:
+                        st.markdown("**Text read from the photo (OCR):**")
+                        st.text(result["ocr_text"])
         except Exception as exc:
             st.error(f"Unable to analyze review: {exc}")
 

@@ -1,4 +1,4 @@
-"""Tourism review sentiment web app: OCR + RoBERTa/ViSoBERT + CLIP, all local."""
+"""Tourism review sentiment web app: OCR + RoBERTa/ViSoBERT, all local."""
 import subprocess
 import sys
 from pathlib import Path
@@ -8,7 +8,6 @@ from PIL import Image, UnidentifiedImageError
 
 import download_model
 import ocr
-from image_model import ImageSentimentModel
 from local_pipeline import analyze_local
 from model import VI_MODEL_DIR, BilingualSentimentModel
 
@@ -42,9 +41,9 @@ def load_text_model():
     return BilingualSentimentModel()
 
 
-@st.cache_resource
-def load_image_model():
-    return ImageSentimentModel()
+#@st.cache_resource
+#def load_image_model():
+#    return ImageSentimentModel()
 
 
 def show_scores(scores):
@@ -52,12 +51,12 @@ def show_scores(scores):
         st.progress(scores[label], text=f"{label.title()}: {scores[label]:.1%}")
 
 
-def show_overall(prediction, scores):
-    st.subheader("Overall result")
-    box = {"positive": st.success, "negative": st.error}.get(prediction, st.info)
-    box(f"{EMOJI[prediction]} {prediction.title()}")
-    st.metric("Confidence", f"{scores[prediction]:.1%}")
-    show_scores(scores)
+#def show_overall(prediction, scores):
+#    st.subheader("Overall result")
+#    box = {"positive": st.success, "negative": st.error}.get(prediction, st.info)
+#    box(f"{EMOJI[prediction]} {prediction.title()}")
+#    st.metric("Confidence", f"{scores[prediction]:.1%}")
+#    show_scores(scores)
 
 
 def show_part(title, result, extra=None):
@@ -69,11 +68,11 @@ def show_part(title, result, extra=None):
 
 
 st.title("🏖️ Tourism Review AI")
-st.caption("Vietnamese & English text + photo (with OCR)")
+st.caption("Vietnamese & English review text + screenshots (OCR)")
 st.write("Find out whether a tourism review (hotel, attraction, tour, beach, transport) "
          "sounds positive, neutral, or negative. "
-         "Add the review text, a photo, or both. Text inside the photo (a screenshot "
-         "of a review, a ticket, a sign) is read too.")
+         "Add the review text, a screenshot of a comment, or both. "
+         "The text in the screenshot is read and rated separately.")
 
 if not ocr.available():
     st.caption("OCR is off here: the tesseract program is not installed.")
@@ -98,24 +97,17 @@ if submitted:
         st.warning("Please enter some text or upload a photo.")
     else:
         try:
-            with st.spinner("Analyzing review (text, OCR and photo in parallel)..."):
-                result = analyze_local(text, image, load_text_model(), load_image_model())
-            show_overall(result["overall"], result["scores"])
+            with st.spinner("Analyzing review (text and screenshot)..."):
+                result = analyze_local(text, image, load_text_model())
 
-            parts = [p for p in ("text", "ocr", "image") if result[p]]
-            if len(parts) > 1 or result["ocr"]:
-                st.caption("Each part's weight grows with how sure it is.")
-            columns = st.columns(len(parts)) if parts else []
-            for column, part in zip(columns, parts):
-                with column:
-                    if part == "text":
-                        show_part("Text", result["text"],
-                                  f"Language: {LANGUAGE[result['text'][2]]}")
-                    elif part == "ocr":
-                        show_part("Text in photo (OCR)", result["ocr"],
-                                  f"Language: {LANGUAGE[result['ocr'][2]]}")
-                    else:
-                        show_part("Photo", result["image"])
+            parts = [(title, result[key]) for title, key in
+                     (("Typed text" , "text"), ("Screenshot text (OCR)", "ocr")) if result[key]]
+            if parts:
+                for column, (title, part) in zip(st.columns(len(parts)), parts):
+                    with column:
+                        show_part(title, part, f"Language: {LANGUAGE[part[2]]}")
+            if image is not None and not result["ocr"]:
+                st.warning("No readable text found in the screenshot, or OCR is off.")
             if image is not None:
                 st.image(image, use_container_width=True)
             if result["ocr_text"]:
@@ -134,6 +126,6 @@ with st.expander("Example inputs"):
 
 st.divider()
 st.caption("Models (all run on this server, no API key): 5CD-AI ViSoBERT (Vietnamese text), CardiffNLP Twitter RoBERTa "
-           "(English text), OpenAI CLIP ViT-B/16 (photo, zero-shot), Tesseract (OCR). "
-           "Predictions may be wrong, especially for sarcasm, mixed opinions, or photos "
-           "that do not show the place clearly.")
+           "(English text), Tesseract (OCR). "
+           "Predictions may be wrong, especially for sarcasm, mixed opinions, or blurry "
+           "screenshots.")

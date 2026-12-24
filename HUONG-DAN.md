@@ -1,6 +1,6 @@
 # Hướng dẫn chạy Tourism Review AI (Windows)
 
-Web phân tích review du lịch (khách sạn, điểm tham quan, tour; tiếng Việt và tiếng Anh, kèm ảnh) là Positive, Neutral hay Negative. AI chạy ngay trên máy bạn, không cần API key.
+Web phân tích review du lịch (khách sạn, điểm tham quan, tour; tiếng Việt và tiếng Anh, kèm ảnh chụp màn hình bình luận) là Positive, Neutral hay Negative. AI chạy ngay trên máy bạn, không cần API key.
 
 ## Bước 1: Cài Docker Desktop (chỉ làm một lần)
 
@@ -27,7 +27,7 @@ Gõ lệnh sau vào PowerShell rồi bấm Enter:
 docker compose up --build
 ```
 
-- Lần đầu sẽ mất khoảng **5 đến 10 phút**, vì máy phải tải thư viện và 3 model AI (cần internet, khoảng 2 GB dung lượng ổ đĩa).
+- Lần đầu sẽ mất khoảng **5 đến 10 phút**, vì máy phải tải thư viện và 2 model AI (cần internet, khoảng 2 GB dung lượng ổ đĩa).
 - Chờ tới khi thấy dòng `You can now view your Streamlit app in your browser.`
 - **Không tắt** cửa sổ PowerShell này trong lúc dùng web.
 
@@ -35,7 +35,7 @@ docker compose up --build
 
 1. Mở trình duyệt, vào **http://localhost:8002**
 2. Gõ review vào ô **Review text** (tiếng Việt hoặc tiếng Anh), ví dụ: `Biển đẹp, khách sạn sạch sẽ!`
-3. Nếu muốn, bấm **Browse files** để thêm ảnh chuyến đi (JPG, PNG, WEBP).
+3. Nếu muốn, bấm **Browse files** để thêm ảnh chụp màn hình bình luận (JPG, PNG, WEBP).
 4. Bấm **Analyze review** để xem kết quả.
 
 ## Tắt web

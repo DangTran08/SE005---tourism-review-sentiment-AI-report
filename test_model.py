@@ -16,25 +16,6 @@ for text, expected in examples:
     print(scores)
 print("Inference smoke test completed. Review predictions for semantic accuracy.")
 
-# Image model + fusion smoke test on synthetic images (no real photos needed).
-from PIL import Image
-
-from image_model import ImageSentimentModel, combine
-
-image_model = ImageSentimentModel()
-for color in ("red", "white", "black"):
-    prediction, scores = image_model.analyze(Image.new("RGB", (640, 480), color))
-    assert set(scores) == {"positive", "neutral", "negative"}
-    assert abs(sum(scores.values()) - 1) < 1e-6
-    print(f"image {color:5}: {prediction:8} {scores}")
-
-text_scores = model.analyze("The food was amazing!")[1]
-image_scores = image_model.analyze(Image.new("RGB", (300, 300), "white"))[1]
-prediction, scores = combine(text_scores, image_scores)
-assert abs(sum(scores.values()) - 1) < 1e-6
-assert all(abs(combine(text_scores, None)[1][k] - text_scores[k]) < 1e-9 for k in text_scores)
-print(f"combined: {prediction} {scores}")
-print("Image + fusion smoke test completed.")
 
 # Vietnamese model + language routing.
 from model import BilingualSentimentModel, detect_language
@@ -51,15 +32,17 @@ for text, expected in [("món ăn này ngon quá", "positive"),
     print(f"{language} {prediction:8} (expected {expected:8}): {text}")
 print("Bilingual smoke test completed.")
 
-# Parallel local pipeline (text + OCR + photo) and confidence-weighted fusion.
+# Pipeline: typed text and screenshot text are rated separately.
+from PIL import Image
+
 from local_pipeline import analyze_local
 import ocr
 
 result = analyze_local("phở nguội và quá mặn", Image.new("RGB", (300, 300), "white"),
-                       bilingual, image_model)
-assert result["overall"] == "negative", result
-assert abs(sum(result["scores"].values()) - 1) < 1e-6
-print("pipeline:", result["overall"], "| OCR available:", ocr.available())
+                       bilingual)
+assert result["text"][0] == "negative", result
+assert result["ocr"] is None, result
+print("pipeline:", result["text"][0], "| OCR available:", ocr.available())
 print("Pipeline smoke test completed.")
 
 # Short reviews and Vietnamese typed without accents.

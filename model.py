@@ -1,6 +1,8 @@
 """Local CPU text sentiment: English RoBERTa and Vietnamese ViSoBERT."""
+import csv
 import json
 import re
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -8,6 +10,7 @@ import numpy as np
 MODEL_DIR = Path(__file__).resolve().parent / "models"
 VI_MODEL_DIR = MODEL_DIR / "vi"
 LABELS = {"positive", "neutral", "negative"}
+TAGS_FILE = Path(__file__).resolve().parent / "tagged_comments.csv"
 
 
 def softmax(logits):
@@ -120,6 +123,19 @@ LEXICON_WEIGHT = 0.6
 def _words(text):
     return re.findall(r"\w+", text.lower())
 
+def _key(text):
+    """Compare comments without case, punctuation or extra spaces."""
+    return " ".join(_words(unicodedata.normalize("NFC", text)))
+
+
+def load_tags():
+    """Read the comments tagged by hand in tagged_comments.csv."""
+    if not TAGS_FILE.is_file():
+        return {}
+    with TAGS_FILE.open(encoding="utf-8-sig", newline="") as file:
+        return {_key(row["comment"]): row["label"].strip().lower()
+                for row in csv.DictReader(file)
+                if (row["label"] or "").strip().lower() in LABELS}
 
 def detect_language(text):
     """Return "vi" for Vietnamese, otherwise "en"."""
@@ -144,18 +160,42 @@ def lexicon_label(text):
         score += sign
     return "positive" if score > 0 else "negative" if score < 0 else None
 
+MIXED_NEGATIVE = {"cũ", "nhỏ", "đông", "mắc", "old", "small"}
+# These have a second meaning ("hay" = or, "nguoi" = người), so they don't count here.
+MIXED_IGNORE = {"hay", "nguoi"}
+MIXED_MAX_WORDS = 25  # longer reviews are left to the model
+
+
+def is_mixed(text):
+    """True when a short comment has both a good and a bad opinion word."""
+    words = _words(unicodedata.normalize("NFC", text))
+    if len(words) > MIXED_MAX_WORDS:
+        return False
+    signs = set()
+    for i, word in enumerate(words):
+        if word in MIXED_IGNORE:
+            continue
+        sign = (word in LEXICON["positive"]) - (word in LEXICON["negative"] | MIXED_NEGATIVE)
+        if i > 0 and words[i - 1] in NEGATIONS:
+            sign = -sign
+        signs.add(sign)
+    return {1, -1} <= signs
 
 class BilingualSentimentModel:
     """Send Vietnamese text to ViSoBERT and other text to the English model."""
 
     def __init__(self):
         self.models = {"en": SentimentModel(MODEL_DIR), "vi": SentimentModel(VI_MODEL_DIR)}
+        self.tags = load_tags()
 
     def analyze(self, text):
         """Return (prediction, scores, language)."""
         language = detect_language(text)
+        tag = self.tags.get(_key(text))
+        if tag:  # a hand-tagged comment wins over the model
+            return tag, {k: float(k == tag) for k in ("positive", "neutral", "negative")}, language
         prediction, scores = self.models[language].analyze(text)
-        label = lexicon_label(text)
+        label = "neutral" if is_mixed(text) else lexicon_label(text)
         if label:
             scores = {k: (1 - LEXICON_WEIGHT) * v + LEXICON_WEIGHT * (k == label)
                       for k, v in scores.items()}

@@ -18,18 +18,6 @@ SOURCES = [
             "onnx/model_quantized.onnx": "model_quantized.onnx",
         },
     ),
-    (
-        # Image understanding: quantized CLIP ViT-B/16 (zero-shot).
-        "Xenova/clip-vit-base-patch16",
-        "342fdf2f67aded64d138ff074745fb4a5d2bba5f",
-        MODEL_DIR / "clip-b16",
-        {
-            "tokenizer.json": "tokenizer.json",
-            "preprocessor_config.json": "preprocessor_config.json",
-            "onnx/text_model_quantized.onnx": "text_model_quantized.onnx",
-            "onnx/vision_model_quantized.onnx": "vision_model_quantized.onnx",
-        },
-    ),
 ]
 
 

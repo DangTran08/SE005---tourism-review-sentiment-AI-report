@@ -108,6 +108,8 @@ if submitted:
                     if text_result["text"]:
                         part = text_result["text"]
                         show_part("Typed text", part, f"Language: {LANGUAGE[part[2]]}")
+                        st.markdown("**Typed review text:**")
+                        st.text(text.strip())
 
                 for filename, img in images:
                     st.divider()

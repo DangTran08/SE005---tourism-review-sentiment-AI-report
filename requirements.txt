@@ -4,3 +4,4 @@ onnxruntime==1.22.0
 tokenizers==0.21.1
 pillow==11.2.1
 pytesseract==0.3.13
+streamlit-paste-button==0.1.2

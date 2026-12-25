@@ -1,10 +1,12 @@
 """Tourism review sentiment web app: OCR + RoBERTa/ViSoBERT, all local."""
+import hashlib
 import subprocess
 import sys
 from pathlib import Path
 
 import streamlit as st
 from PIL import Image, UnidentifiedImageError
+from streamlit_paste_button import paste_image_button
 
 import download_model
 import ocr
@@ -77,6 +79,27 @@ st.write("Find out whether a tourism review (hotel, attraction, tour, beach, tra
 if not ocr.available():
     st.caption("OCR is off here: the tesseract program is not installed.")
 
+
+st.session_state.setdefault("pasted", {})
+st.session_state.setdefault("paste_round", 0)
+
+
+def clear_pasted():
+    st.session_state.pasted = {}
+    st.session_state.paste_round += 1  # a new key resets the paste button
+
+
+paste = paste_image_button("📋 Paste screenshot", key=f"paste_{st.session_state.paste_round}",
+                           errors="raise")
+if paste.image_data is not None:
+    digest = hashlib.md5(paste.image_data.tobytes()).hexdigest()
+    st.session_state.pasted[digest] = paste.image_data
+
+if st.session_state.pasted:
+    for number, pasted in enumerate(st.session_state.pasted.values(), 1):
+        st.image(pasted, caption=f"Pasted screenshot {number}", width=250)
+    st.button("Clear pasted screenshots", on_click=clear_pasted)
+
 with st.form("sentiment_form"):
     text = st.text_area("Review text", height=150, max_chars=1000,
                         placeholder="Biển đẹp, khách sạn sạch sẽ! / The beach was amazing!")
@@ -96,6 +119,9 @@ if submitted:
         except (UnidentifiedImageError, OSError):
             st.error(f"'{picture.name}' is not a readable image.")
             st.stop()
+
+    for number, pasted in enumerate(st.session_state.pasted.values(), 1):
+        images.append((f"Pasted screenshot {number}", pasted))
 
     if not text.strip() and not images:
         st.warning("Please enter some text or upload a photo.")

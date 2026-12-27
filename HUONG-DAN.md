@@ -33,7 +33,7 @@ docker compose up --build
 
 ## Bước 5: Vào web
 
-1. Mở trình duyệt, vào **http://localhost:8002**
+1. Mở trình duyệt, vào **http://localhost:8000**
 2. Gõ review vào ô **Review text** (tiếng Việt hoặc tiếng Anh), ví dụ: `Biển đẹp, khách sạn sạch sẽ!`
 3. Nếu muốn, bấm **Browse files** để thêm ảnh chụp màn hình bình luận (JPG, PNG, WEBP).
 4. Bấm **Analyze review** để xem kết quả.

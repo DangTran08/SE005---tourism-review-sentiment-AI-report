@@ -150,9 +150,6 @@ if submitted:
         except (UnidentifiedImageError, OSError):
             st.error(f"'{picture.name}' is not a readable image.")
             st.stop()
-
-    for number, pasted in enumerate(st.session_state.pasted.values(), 1):
-        images.append((f"Pasted screenshot {number}", pasted))
     else:
         try:
             model = load_text_model()

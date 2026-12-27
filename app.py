@@ -1,17 +1,15 @@
 """Tourism review sentiment web app: OCR + RoBERTa/ViSoBERT, all local."""
-import hashlib
+
 import subprocess
 import sys
 from pathlib import Path
-
 import streamlit as st
+import streamlit.components.v1 as components
 from PIL import Image, UnidentifiedImageError
-from streamlit_paste_button import paste_image_button
-
 import download_model
 import ocr
 from local_pipeline import analyze_local
-from model import VI_MODEL_DIR, BilingualSentimentModel
+from model import MAX_CHARS, VI_MODEL_DIR, BilingualSentimentModel
 
 st.set_page_config(page_title="Tourism Review AI", page_icon="🏖️", layout="centered")
 
@@ -80,31 +78,67 @@ if not ocr.available():
     st.caption("OCR is off here: the tesseract program is not installed.")
 
 
-st.session_state.setdefault("pasted", {})
-st.session_state.setdefault("paste_round", 0)
+#st.session_state.setdefault("pasted", {})
+#st.session_state.setdefault("paste_round", 0)
 
 
-def clear_pasted():
-    st.session_state.pasted = {}
-    st.session_state.paste_round += 1  # a new key resets the paste button
+#def clear_pasted():
+#    st.session_state.pasted = {}
+#    st.session_state.paste_round += 1  # a new key resets the paste button
 
 
-paste = paste_image_button("📋 Paste screenshot", key=f"paste_{st.session_state.paste_round}",
-                           errors="raise")
-if paste.image_data is not None:
-    digest = hashlib.md5(paste.image_data.tobytes()).hexdigest()
-    st.session_state.pasted[digest] = paste.image_data
+#paste = paste_image_button("📋 Paste screenshot", key=f"paste_{st.session_state.paste_round}",
+#                           errors="raise")
+#if paste.image_data is not None:
+#    digest = hashlib.md5(paste.image_data.tobytes()).hexdigest()
+#    st.session_state.pasted[digest] = paste.image_data
 
-if st.session_state.pasted:
-    for number, pasted in enumerate(st.session_state.pasted.values(), 1):
-        st.image(pasted, caption=f"Pasted screenshot {number}", width=250)
-    st.button("Clear pasted screenshots", on_click=clear_pasted)
+#if st.session_state.pasted:
+#    for number, pasted in enumerate(st.session_state.pasted.values(), 1):
+#        st.image(pasted, caption=f"Pasted screenshot {number}", width=250)
+#    st.button("Clear pasted screenshots", on_click=clear_pasted)
+
+
+# Runs in the browser: Ctrl+V with an image on the clipboard adds it to the upload box.
+PASTE_SCRIPT = """
+<script>
+const page = window.parent.document;
+
+function onPaste(event) {
+  const images = [...event.clipboardData.files].filter(f => f.type.startsWith("image/"));
+  const input = page.querySelector('[data-testid="stFileUploader"] input[type="file"]');
+  if (!images.length || !input) return;  // plain text: paste as usual
+  event.preventDefault();
+
+  const list = new window.parent.DataTransfer();
+  images.forEach((image, i) => {
+    const name = `pasted-${Date.now()}-${i + 1}.${image.type.split("/")[1]}`;
+    list.items.add(new window.parent.File([image], name, {type: image.type}));
+  });
+  input.files = list.files;
+  input.dispatchEvent(new window.parent.Event("change", {bubbles: true}));
+}
+
+page.removeEventListener("paste", page.pasteImages);  // never listen twice
+page.pasteImages = onPaste;
+page.addEventListener("paste", onPaste);
+</script>
+"""
+
+
+@st.dialog("Text too long")
+def warn_too_long(names):
+    st.write("Only the first part of this was rated:")
+    for name in names:
+        st.write(f"- {name}")
 
 with st.form("sentiment_form"):
-    text = st.text_area("Review text", height=150, max_chars=1000,
+    text = st.text_area("Review text", height=150,
                         placeholder="Biển đẹp, khách sạn sạch sẽ! / The beach was amazing!")
     photo = st.file_uploader("Review photo (optional)", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files = True)
     submitted = st.form_submit_button("Analyze review", type="primary", use_container_width=True)
+
+components.html(PASTE_SCRIPT, height = 0)
 
 if submitted:
     images = []
@@ -119,15 +153,15 @@ if submitted:
 
     for number, pasted in enumerate(st.session_state.pasted.values(), 1):
         images.append((f"Pasted screenshot {number}", pasted))
-
-    if not text.strip() and not images:
-        st.warning("Please enter some text or upload a photo.")
     else:
         try:
             model = load_text_model()
+            too_long = []
             with st.spinner("Analyzing review (text and screenshots)..."):
                 if text.strip():
-                    text_result = analyze_local(text, None, model)
+                    if model.is_too_long(text.strip()):
+                        too_long.append("Typed text")
+                    text_result = analyze_local(text.strip()[:MAX_CHARS], None, model)
                     if text_result["text"]:
                         part = text_result["text"]
                         show_part("Typed text", part, f"Language: {LANGUAGE[part[2]]}")
@@ -137,6 +171,8 @@ if submitted:
                 for filename, img in images:
                     st.divider()
                     result = analyze_local("", img, model)
+                    if result ["ocr_text"] and model.is_too_long(result["ocr_text"]):
+                        too_long.append(filename)
                     if result["ocr"]:
                         part = result["ocr"]
                         show_part(f"Screenshot text ({filename})", part, f"Language: {LANGUAGE[part[2]]}")
@@ -146,6 +182,8 @@ if submitted:
                     if result["ocr_text"]:
                         st.markdown("**Text read from the photo (OCR):**")
                         st.text(result["ocr_text"])
+            if too_long:
+                warn_too_long(too_long)    
         except Exception as exc:
             st.error(f"Unable to analyze review: {exc}")
 

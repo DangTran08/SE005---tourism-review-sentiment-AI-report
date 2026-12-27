@@ -10,6 +10,7 @@ import numpy as np
 MODEL_DIR = Path(__file__).resolve().parent / "models"
 VI_MODEL_DIR = MODEL_DIR / "vi"
 LABELS = {"positive", "neutral", "negative"}
+MAX_CHARS = 5000
 TAGS_FILE = Path(__file__).resolve().parent / "tagged_comments.csv"
 
 
@@ -55,8 +56,8 @@ class SentimentModel:
     def analyze(self, text):
         if not isinstance(text, str) or not text.strip():
             raise ValueError("Enter some text.")
-        if len(text) > 1000:
-            raise ValueError("Use at most 1000 characters.")
+        if len(text) > MAX_CHARS:
+            raise ValueError(f"Use at most {MAX_CHARS} characters.")
         encoded = self.tokenizer.encode(preprocess(text))
         arrays = {
             "input_ids": np.array([encoded.ids], dtype=np.int64),
@@ -187,6 +188,11 @@ class BilingualSentimentModel:
     def __init__(self):
         self.models = {"en": SentimentModel(MODEL_DIR), "vi": SentimentModel(VI_MODEL_DIR)}
         self.tags = load_tags()
+
+    def is_too_long(self, text):
+        """True when the model cannot read the whole text."""
+        tokenizer = self.models[detect_language(text)].tokenizer
+        return len(text) > MAX_CHARS or bool(tokenizer.encode(preprocess(text)).overflowing)
 
     def analyze(self, text):
         """Return (prediction, scores, language)."""

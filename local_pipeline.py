@@ -10,12 +10,12 @@ threads really run side by side.
 from concurrent.futures import ThreadPoolExecutor
 
 import ocr
-
+from model import MAX_CHARS
 
 
 def _ocr_then_text(image, text_model):
     found = ocr.read_text(image)
-    return (found, text_model.analyze(found[:1000])) if found else (found, None)
+    return (found, text_model.analyze(found[:MAX_CHARS])) if found else (found, None)
 
 
 def analyze_local(text, image, text_model):

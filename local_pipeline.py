@@ -1,9 +1,8 @@
 """Analysis pipeline: run the local models in parallel and combine their scores.
 
-Three jobs start at the same time:
+Two jobs start at the same time:
   1. the text model (ViSoBERT for Vietnamese, RoBERTa for English) on the typed text,
   2. OCR on the photo, then the same text model on the text it finds,
-  3. CLIP on the photo.
 ONNX Runtime and the tesseract program both work outside Python's GIL, so the
 threads really run side by side.
 """

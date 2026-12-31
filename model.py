@@ -1,5 +1,4 @@
 """Local CPU text sentiment: English RoBERTa and Vietnamese ViSoBERT."""
-import csv
 import json
 import re
 import unicodedata
@@ -11,7 +10,7 @@ MODEL_DIR = Path(__file__).resolve().parent / "models"
 VI_MODEL_DIR = MODEL_DIR / "vi"
 LABELS = {"positive", "neutral", "negative"}
 MAX_CHARS = 5000
-TAGS_FILE = Path(__file__).resolve().parent / "tagged_comments.csv"
+
 
 
 def softmax(logits):
@@ -124,20 +123,6 @@ LEXICON_WEIGHT = 0.6
 def _words(text):
     return re.findall(r"\w+", text.lower())
 
-def _key(text):
-    """Compare comments without case, punctuation or extra spaces."""
-    return " ".join(_words(unicodedata.normalize("NFC", text)))
-
-
-def load_tags():
-    """Read the comments tagged by hand in tagged_comments.csv."""
-    if not TAGS_FILE.is_file():
-        return {}
-    with TAGS_FILE.open(encoding="utf-8-sig", newline="") as file:
-        return {_key(row["comment"]): row["label"].strip().lower()
-                for row in csv.DictReader(file)
-                if (row["label"] or "").strip().lower() in LABELS}
-
 def detect_language(text):
     """Return "vi" for Vietnamese, otherwise "en"."""
     if VIETNAMESE_CHARS.search(text):
@@ -187,7 +172,6 @@ class BilingualSentimentModel:
 
     def __init__(self):
         self.models = {"en": SentimentModel(MODEL_DIR), "vi": SentimentModel(VI_MODEL_DIR)}
-        self.tags = load_tags()
 
     def is_too_long(self, text):
         """True when the model cannot read the whole text."""
@@ -197,9 +181,6 @@ class BilingualSentimentModel:
     def analyze(self, text):
         """Return (prediction, scores, language)."""
         language = detect_language(text)
-        tag = self.tags.get(_key(text))
-        if tag:  # a hand-tagged comment wins over the model
-            return tag, {k: float(k == tag) for k in ("positive", "neutral", "negative")}, language
         prediction, scores = self.models[language].analyze(text)
         label = "neutral" if is_mixed(text) else lexicon_label(text)
         if label:

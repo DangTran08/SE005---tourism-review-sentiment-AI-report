@@ -32,7 +32,7 @@ COPY download_model.py .
 RUN python download_model.py
 COPY --from=convert /app/models/vi ./models/vi
 
-COPY app.py model.py local_pipeline.py ocr.py test_model.py tagged_comments.csv ./
+COPY app.py model.py local_pipeline.py ocr.py test_model.py ./
 
 USER user
 
